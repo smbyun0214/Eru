@@ -4,10 +4,16 @@
   {{- range .Translations -}}
     {{- $map = merge $map (dict .Language.Lang .RelPermalink) -}}
   {{- end -}}
+  {{- $sites := slice hugo.Sites.Default -}}
+  {{- range hugo.Sites -}}
+    {{- if ne .Language.Lang hugo.Sites.Default.Language.Lang -}}
+      {{- $sites = $sites | append . -}}
+    {{- end -}}
+  {{- end -}}
   <div class="lang-toggle" role="group" aria-label="Language switcher">
-    {{- range hugo.Sites -}}
+    {{- range $sites -}}
       {{- $lang := .Language.Lang -}}
-      {{- $label := .Language.Label -}}
+      {{- $label := or .Language.Label (upper $lang) -}}
       {{- $url := cond (eq $lang $cur) $.RelPermalink (index $map $lang) -}}
       {{- with $url -}}
         <a

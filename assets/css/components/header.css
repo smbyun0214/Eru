@@ -32,11 +32,6 @@
 
 .brand-logo {
   flex-shrink: 0;
-  transition: transform 0.35s ease;
-}
-
-.site-brand:hover .brand-logo {
-  transform: rotate(22.5deg);
 }
 
 .header-right {

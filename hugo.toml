@@ -1,3 +1,7 @@
+defaultContentLanguage = 'ko'
+defaultContentLanguageInSubdir = false
+enableGitInfo = true
+
 [menus]
   [[menus.main]]
     name = 'Thoughts'
@@ -15,6 +19,16 @@
     name = 'CV & Certs'
     pageRef = '/cv'
     weight = 40
+
+[languages]
+  [languages.ko]
+    label = 'KO'
+    locale = 'ko-KR'
+    weight = 1
+  [languages.en]
+    label = 'EN'
+    locale = 'en-US'
+    weight = 2
 
 [module]
   [module.hugoVersion]

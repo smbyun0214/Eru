@@ -46,48 +46,18 @@ git submodule add https://github.com/<your-id>/Eru.git themes/Eru
 
 ### 3. `hugo.toml` 작성
 
-기존 `hugo.toml`을 아래 내용으로 바꿉니다. (테마 루트의 [hugo.toml](hugo.toml)과 동일한 구성입니다.)
+기본 메뉴(`Thoughts`, `Study`, `Projects`, `CV & Certs`), `KO`/`EN` 언어 설정, `enableGitInfo`는 테마의 [hugo.toml](hugo.toml)에 이미 포함되어 있으므로 사이트에서는 아래 최소 설정만 작성하면 됩니다.
 
 ```toml
 baseURL = 'https://<your-id>.github.io/<repo>/'
 title = 'My Log'
 theme = 'Eru'
 defaultContentLanguage = 'ko'
-defaultContentLanguageInSubdir = false
-enableGitInfo = true
 
 [params]
   github = 'https://github.com/<your-id>'   # 푸터 GitHub 링크 (생략하면 숨김)
   # description = '사이트 기본 설명'          # <meta description> 기본값
   # disableRevisionCompare = true            # Diff 비교 모달 끄기 (읽기 전용 목록만)
-
-[menus]
-  [[menus.main]]
-    name = 'Thoughts'
-    pageRef = '/thoughts'
-    weight = 10
-  [[menus.main]]
-    name = 'Study'
-    pageRef = '/study'
-    weight = 20
-  [[menus.main]]
-    name = 'Projects'
-    pageRef = '/projects'
-    weight = 30
-  [[menus.main]]
-    name = 'CV & Certs'
-    pageRef = '/cv'
-    weight = 40
-
-[languages]
-  [languages.ko]
-    label = 'KO'
-    locale = 'ko-KR'
-    weight = 1
-  [languages.en]
-    label = 'EN'
-    locale = 'en-US'
-    weight = 2
 ```
 
 ### 4. 콘텐츠 시작하기

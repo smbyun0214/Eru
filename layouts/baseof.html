@@ -9,6 +9,13 @@
     {{ block "main" . }}{{ end }}
   </main>
   <footer class="site-footer">{{ partial "footer.html" . }}</footer>
+  {{- $hasMath := or (.Store.Get "hasMath") (and .IsPage (or (findRE `\$\$[^$]+\$\$` .RawContent) (findRE `\$[^\s$][^$\n]*\$` .RawContent) (in .RawContent `\(`) (in .RawContent `\[`))) -}}
+  {{- if $hasMath -}}
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.js" crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+      onload="renderMathInElement(document.querySelector('.article-content')||document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],throwOnError:false});"></script>
+  {{- end -}}
   {{- if .Store.Get "hasMermaid" -}}
     <script type="module">
       import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.esm.min.mjs';

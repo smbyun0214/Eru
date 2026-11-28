@@ -35,5 +35,8 @@ enableGitInfo = true
     extended = false
     min = '0.146.0'
 
-[markup.goldmark.extensions.passthrough.delimiters]
-  block = [['\[', '\]'], ['$$', '$$']]
+[markup.goldmark.extensions.passthrough]
+  enable = true
+  [markup.goldmark.extensions.passthrough.delimiters]
+    block = [['\[', '\]'], ['$$', '$$']]
+    inline = [['\(', '\)'], ['$', '$']]

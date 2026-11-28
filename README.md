@@ -139,6 +139,15 @@ cover:                   # 선택: 상단 히어로 이미지 (720×320)
 ```
 
 - 본문의 `> **DESIGN TIP**` 형태 인용문은 파란 세로 바가 있는 콜아웃으로 렌더링됩니다.
+- ` ```mermaid ` 코드 블록은 Mermaid v12로, `$...$` / `$$...$$` 수식은 KaTeX로 해당 페이지에서만 조건부 렌더링됩니다.
+  - 수식 내 밑줄(`_`)이 기울임(`<em>`)으로 변환되지 않도록, 수식을 쓰는 사이트의 `hugo.toml`에 아래 5줄을 추가하세요:
+    ```toml
+    [markup.goldmark.extensions.passthrough]
+      enable = true
+      [markup.goldmark.extensions.passthrough.delimiters]
+        block = [['\[', '\]'], ['$$', '$$']]
+        inline = [['\(', '\)'], ['$', '$']]
+    ```
 - `.en.md` 번역본이 있는 글에만 `KO | EN` 토글이 나타나고, 새로고침 없이 본문·헤더·푸터가 함께 전환됩니다.
 
 ### 프로젝트 (`content/projects/<name>.md`)

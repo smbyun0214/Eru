@@ -1,27 +1,39 @@
 #!/usr/bin/env python3
-"""Extract per-file Git commit history and Markdown body snapshots into <site>/data/revisions.json.
+"""Sync per-file Git commit history for the Eru Hugo theme.
 
-Designed to live inside the Eru Hugo theme and run from any Hugo site root (cwd).
+Default mode writes `<site>/data/revisions.json`, which Eru reads automatically
+without cluttering Markdown front matter.
+
+Usage (run from your Hugo site root):
+  python3 themes/Eru/scripts/sync_git_revisions.py
+  python3 themes/Eru/scripts/sync_git_revisions.py --install-hook
+  python3 themes/Eru/scripts/sync_git_revisions.py --front-matter content/study/post.md
 """
 
+from __future__ import annotations
+
+import argparse
 import json
+import os
 import pathlib
 import re
+import stat
 import subprocess
 import sys
 
 SITE_ROOT = pathlib.Path.cwd().resolve()
 HUGO_TOML = SITE_ROOT / "hugo.toml"
 OUT_FILE = SITE_ROOT / "data" / "revisions.json"
-FRONT_MATTER_RE = re.compile(r"^---\s*\n.*?\n---\s*\n?", re.DOTALL)
+FRONT_MATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?", re.DOTALL)
 CONTENT_DIR_RE = re.compile(r'^contentDir\s*=\s*[\'"]([^\'"]+)[\'"]', re.MULTILINE)
+HISTORY_BLOCK_RE = re.compile(r"(?m)^history:\s*\n(?:[ \t]+.*\n?|\n)*")
 
 
 def resolve_content_dir() -> pathlib.Path:
     if HUGO_TOML.exists():
-        m = CONTENT_DIR_RE.search(HUGO_TOML.read_text(encoding="utf-8"))
-        if m:
-            return (SITE_ROOT / m.group(1)).resolve()
+        match = CONTENT_DIR_RE.search(HUGO_TOML.read_text(encoding="utf-8"))
+        if match:
+            return (SITE_ROOT / match.group(1)).resolve()
     return SITE_ROOT / "content"
 
 
@@ -40,25 +52,33 @@ def strip_front_matter(text: str) -> str:
     return FRONT_MATTER_RE.sub("", text, count=1).strip()
 
 
-def extract_file_revisions(repo_root: pathlib.Path, rel_to_repo: str) -> list[dict]:
-    log_out = run_git(
-        repo_root,
+def extract_file_revisions(
+    repo_root: pathlib.Path,
+    rel_to_repo: str,
+    max_commits: int | None = None,
+) -> list[dict]:
+    args = [
         "log",
         "--follow",
-        "--format=%H%x1f%h%x1f%ad%x1f%s",
+        "--name-only",
+        "--format=__COMMIT__%x1f%H%x1f%h%x1f%ad%x1f%s",
         "--date=format:%Y.%m.%d",
-        "--",
-        rel_to_repo,
-    )
-    revisions = []
-    for line in log_out.splitlines():
-        if not line.strip():
-            continue
-        parts = line.split("\x1f", 3)
-        if len(parts) != 4:
-            continue
-        full_hash, short_hash, date_str, subject = parts
-        raw = run_git(repo_root, "show", f"{full_hash}:{rel_to_repo}")
+    ]
+    if max_commits and max_commits > 0:
+        args.extend(["-n", str(max_commits)])
+    args.extend(["--", rel_to_repo])
+
+    log_out = run_git(repo_root, *args)
+    revisions: list[dict] = []
+    current_meta: tuple[str, str, str, str] | None = None
+    commit_path: str | None = None
+
+    def flush() -> None:
+        if current_meta is None:
+            return
+        full_hash, short_hash, date_str, subject = current_meta
+        target_path = commit_path or rel_to_repo
+        raw = run_git(repo_root, "show", f"{full_hash}:{target_path}")
         body = strip_front_matter(raw) if raw else ""
         revisions.append(
             {
@@ -70,10 +90,100 @@ def extract_file_revisions(repo_root: pathlib.Path, rel_to_repo: str) -> list[di
                 "body": body,
             }
         )
+
+    for line in log_out.splitlines():
+        if line.startswith("__COMMIT__\x1f"):
+            flush()
+            parts = line.split("\x1f", 4)
+            current_meta = (parts[1], parts[2], parts[3], parts[4]) if len(parts) == 5 else None
+            commit_path = None
+        elif line.strip() and current_meta is not None and commit_path is None:
+            commit_path = line.strip()
+
+    flush()
     return revisions
 
 
+def format_history_yaml(revisions: list[dict]) -> str:
+    lines = ["history:"]
+    for rev in revisions:
+        summary = rev["summary"].replace("\\", "\\\\").replace('"', '\\"')
+        lines.append(f'  - version: "{rev["version"]}"')
+        lines.append(f'    date: "{rev["date"]}"')
+        lines.append(f'    summary: "{summary}"')
+        if rev["body"]:
+            lines.append("    body: |")
+            for body_line in rev["body"].splitlines():
+                lines.append(f"      {body_line}" if body_line else "")
+    return "\n".join(lines) + "\n"
+
+
+def update_front_matter(md_file: pathlib.Path, revisions: list[dict]) -> bool:
+    text = md_file.read_text(encoding="utf-8")
+    match = FRONT_MATTER_RE.match(text)
+    if not match:
+        return False
+
+    fm_body = match.group(1)
+    rest = text[match.end() :]
+    cleaned_fm = HISTORY_BLOCK_RE.sub("", fm_body).rstrip() + "\n"
+    new_fm = cleaned_fm + format_history_yaml(revisions)
+    md_file.write_text(f"---\n{new_fm}---\n{rest}", encoding="utf-8")
+    return True
+
+
+def install_post_commit_hook(repo_root: pathlib.Path) -> int:
+    hook_path = repo_root / ".git" / "hooks" / "post-commit"
+    if not hook_path.parent.exists():
+        print(f"Git hooks directory not found: {hook_path.parent}", file=sys.stderr)
+        return 1
+
+    script_rel = os.path.relpath(pathlib.Path(__file__).resolve(), SITE_ROOT)
+    hook_line = f'python3 "{script_rel}" >/dev/null 2>&1 || true'
+
+    if hook_path.exists():
+        existing = hook_path.read_text(encoding="utf-8")
+        if "sync_git_revisions.py" in existing:
+            print(f"Hook already configured: {hook_path}")
+            return 0
+        content = existing.rstrip() + "\n" + hook_line + "\n"
+    else:
+        content = f"#!/usr/bin/env sh\n{hook_line}\n"
+
+    hook_path.write_text(content, encoding="utf-8")
+    hook_path.chmod(hook_path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    print(f"Installed post-commit hook: {hook_path}")
+    return 0
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Sync Git commit history for Eru Hugo theme.")
+    parser.add_argument(
+        "--front-matter",
+        action="store_true",
+        help="Write history directly into Markdown front matter instead of data/revisions.json.",
+    )
+    parser.add_argument(
+        "--install-hook",
+        action="store_true",
+        help="Install a .git/hooks/post-commit hook to auto-sync data/revisions.json on every commit.",
+    )
+    parser.add_argument(
+        "--max-commits",
+        type=int,
+        default=None,
+        help="Maximum number of commits to keep per file.",
+    )
+    parser.add_argument(
+        "paths",
+        nargs="*",
+        help="Optional Markdown file paths (relative to site root) to sync.",
+    )
+    return parser.parse_args()
+
+
 def main() -> int:
+    args = parse_args()
     content_dir = resolve_content_dir()
     if not content_dir.exists():
         print(f"Content directory not found: {content_dir}", file=sys.stderr)
@@ -82,11 +192,33 @@ def main() -> int:
     git_root_str = run_git(content_dir, "rev-parse", "--show-toplevel").strip()
     repo_root = pathlib.Path(git_root_str) if git_root_str else SITE_ROOT
 
+    if args.install_hook:
+        return install_post_commit_hook(repo_root)
+
+    if args.paths:
+        md_files = [(SITE_ROOT / p).resolve() for p in args.paths if (SITE_ROOT / p).exists()]
+    else:
+        md_files = sorted(content_dir.rglob("*.md"))
+
+    if args.front_matter:
+        updated = 0
+        for md_file in md_files:
+            if md_file.name.startswith("_index"):
+                continue
+            rel_to_repo = md_file.resolve().relative_to(repo_root.resolve()).as_posix()
+            revs = extract_file_revisions(repo_root, rel_to_repo, args.max_commits)
+            if revs and update_front_matter(md_file, revs):
+                updated += 1
+        print(f"Updated front matter history in {updated} file(s).")
+        return 0
+
     data: dict[str, list[dict]] = {}
-    for md_file in sorted(content_dir.rglob("*.md")):
-        rel_to_content = md_file.relative_to(content_dir).as_posix()
+    for md_file in md_files:
+        if md_file.name.startswith("_index"):
+            continue
+        rel_to_content = md_file.resolve().relative_to(content_dir.resolve()).as_posix()
         rel_to_repo = md_file.resolve().relative_to(repo_root.resolve()).as_posix()
-        revs = extract_file_revisions(repo_root, rel_to_repo)
+        revs = extract_file_revisions(repo_root, rel_to_repo, args.max_commits)
         if revs:
             data[rel_to_content] = revs
 

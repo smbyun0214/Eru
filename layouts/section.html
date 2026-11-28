@@ -1,12 +1,13 @@
 {{ define "main" }}
-  {{- $tagCounts := partial "tag-counts.html" .Pages -}}
-  {{ partial "filter-bar.html" (dict "page" . "tagCounts" $tagCounts "totalCount" (len .Pages) "ariaLabel" "Filter posts by tag") }}
+  {{- $pages := .RegularPagesRecursive -}}
+  {{- $tagCounts := partial "tag-counts.html" $pages -}}
+  {{ partial "filter-bar.html" (dict "page" . "tagCounts" $tagCounts "totalCount" (len $pages) "ariaLabel" "Filter posts by tag") }}
 
   <section class="post-list">
-    {{- if eq (len .Pages) 0 -}}
+    {{- if eq (len $pages) 0 -}}
       <p>{{ T "emptyPosts" }}</p>
     {{- else -}}
-      {{- range .Pages }}{{ partial "post-row.html" . }}{{ end -}}
+      {{- range $pages }}{{ partial "post-row.html" . }}{{ end -}}
     {{- end -}}
   </section>
 {{ end }}

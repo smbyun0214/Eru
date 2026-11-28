@@ -1,50 +1,16 @@
-[readingTime]
-  other = "{{ .Count }} min read"
-
 [revisionHistory]
   other = "Revision History"
 
 [revisionTrigger]
+  one = "1 revision"
   other = "{{ .Count }} revisions"
 
 [revisionSummary]
-  other = "{{ .Count }} edits · Latest first"
+  one = "1 edit"
+  other = "{{ .Count }} edits"
 
 [emptyPosts]
   other = "No posts yet."
 
 [savePdf]
   other = "Save PDF"
-
-[experience]
-  other = "Experience"
-
-[certifications]
-  other = "Certifications"
-
-[credentialVerify]
-  other = "Credential ↗"
-
-[backToArticle]
-  other = "← Back to article"
-
-[unifiedView]
-  other = "Unified"
-
-[splitView]
-  other = "Side-by-Side"
-
-[prevVersion]
-  other = "Previous"
-
-[latestVersion]
-  other = "Latest"
-
-[deletedLabel]
-  other = "− Removed"
-
-[addedLabel]
-  other = "+ Added"
-
-[viewFullArticle]
-  other = "View full article →"

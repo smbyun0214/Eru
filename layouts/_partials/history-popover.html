@@ -1,0 +1,32 @@
+{{- with . -}}
+  {{- $count := len . -}}
+  <div class="history-wrap">
+    <button type="button" class="history-trigger" data-history-trigger aria-expanded="false">
+      {{ T "revisionTrigger" $count }} ▾
+    </button>
+    <div class="history-popover" data-history-popover hidden role="region" aria-label="{{ T "revisionHistory" }}">
+      <div class="history-popover-header">
+        <span class="history-popover-title">{{ T "revisionHistory" }}</span>
+        <span class="history-popover-meta">{{ T "revisionSummary" $count }}</span>
+      </div>
+      <ul class="history-popover-list">
+        {{- range $idx, $item := . -}}
+          {{- $ver := or $item.version (printf "r%d" (sub $count $idx)) -}}
+          <li>
+            {{- if and (not site.Params.disableRevisionCompare) (ge $count 2) -}}
+              <button type="button" class="history-popover-item{{ if eq $idx 0 }} is-latest{{ end }}" data-compare-index="{{ $idx }}">
+                <span class="history-popover-top">{{ $ver }} · {{ $item.date }}</span>
+                <span class="history-popover-desc">{{ $item.summary }}</span>
+              </button>
+            {{- else -}}
+              <div class="history-popover-item is-readonly{{ if eq $idx 0 }} is-latest{{ end }}">
+                <span class="history-popover-top">{{ $ver }} · {{ $item.date }}</span>
+                <span class="history-popover-desc">{{ $item.summary }}</span>
+              </div>
+            {{- end -}}
+          </li>
+        {{- end -}}
+      </ul>
+    </div>
+  </div>
+{{- end -}}

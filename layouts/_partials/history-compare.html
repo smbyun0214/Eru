@@ -1,74 +1,59 @@
-{{- $revisions := partial "get-revisions.html" . -}}
-
-{{- with $revisions -}}
-  {{- if ge (len .) 2 -}}
-    {{- $latest := index . 0 -}}
-    {{- $prev := index . 1 -}}
-    <div id="revision-compare-overlay" class="compare-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="compare-title">
-      <div class="compare-container" data-compare-container data-mode="split">
-        <div class="compare-breadcrumb-bar">
-          <button type="button" class="compare-back-btn" data-compare-close>{{ T "backToArticle" }}</button>
-          <span class="compare-context-badge" data-compare-badge>REVISION COMPARE · SIDE BY SIDE</span>
+{{- $revs := partial "revisions.html" . -}}
+{{- if ge (len $revs) 2 -}}
+  <div id="revision-compare-overlay" class="compare-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="compare-title"
+    data-label-prev="Previous"
+    data-label-latest="Latest"
+    data-label-latest-badge="(Latest)"
+    data-label-unified="Unified Diff"
+    data-label-updated="updated"
+    data-label-para="para"
+    data-label-del="− Removed"
+    data-label-add="+ Added">
+    <div class="compare-container" data-compare-container data-mode="split">
+      <div><button type="button" class="compare-back-btn" data-compare-close>← Back to article</button></div>
+      <h2 id="compare-title" class="compare-article-title">{{ .Title }}</h2>
+      <div class="compare-selector-bar">
+        <div class="compare-selectors">
+          <select class="compare-select" aria-label="Previous version" data-compare-left-select>
+            {{- range $i, $r := $revs }}
+              {{- $ver := or $r.version (printf "r%d" (sub (len $revs) $i)) -}}
+              <option value="{{ $i }}"{{ if eq $i 1 }} selected{{ end }}>{{ $ver }}{{ if eq $i 0 }} (Latest){{ end }} · {{ $r.date }}</option>
+            {{- end }}
+          </select>
+          <span class="compare-swap-icon" aria-hidden="true">↔</span>
+          <select class="compare-select is-target" aria-label="Latest version" data-compare-right-select>
+            {{- range $i, $r := $revs }}
+              {{- $ver := or $r.version (printf "r%d" (sub (len $revs) $i)) -}}
+              <option value="{{ $i }}"{{ if eq $i 0 }} selected{{ end }}>{{ $ver }}{{ if eq $i 0 }} (Latest){{ end }} · {{ $r.date }}</option>
+            {{- end }}
+          </select>
         </div>
-
-        <h2 id="compare-title" class="compare-article-title">{{ $.Title }}</h2>
-
-        <div class="compare-selector-bar">
-          <div class="compare-selectors">
-            <select class="compare-select" aria-label="{{ T "prevVersion" }}" data-compare-left-select>
-              {{- range $idx, $item := . -}}
-                <option value="{{ $idx }}"{{ if eq $idx 1 }} selected{{ end }}>
-                  {{ or $item.version (printf "r%d" (sub (len $revisions) $idx)) }} · {{ $item.date }}
-                </option>
-              {{- end -}}
-            </select>
-            <span class="compare-arrow" aria-hidden="true">↔</span>
-            <select class="compare-select is-target" aria-label="{{ T "latestVersion" }}" data-compare-right-select>
-              {{- range $idx, $item := . -}}
-                <option value="{{ $idx }}"{{ if eq $idx 0 }} selected{{ end }}>
-                  {{ or $item.version (printf "r%d" (sub (len $revisions) $idx)) }} · {{ $item.date }}
-                </option>
-              {{- end -}}
-            </select>
+        <div class="compare-bar-right">
+          <div class="compare-stats" data-compare-stats hidden></div>
+          <div class="compare-mode-toggle" role="group" aria-label="Diff view mode">
+            <button type="button" class="mode-btn" data-compare-mode="unified">Unified</button>
+            <button type="button" class="mode-btn is-active" data-compare-mode="split">Side-by-Side</button>
           </div>
-
-          <div class="compare-right-controls">
-            <div class="compare-mode-toggle" role="group" aria-label="Diff view mode">
-              <button type="button" class="mode-btn" data-compare-mode="unified">{{ T "unifiedView" }}</button>
-              <button type="button" class="mode-btn is-active" data-compare-mode="split">{{ T "splitView" }}</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="compare-split-grid" data-compare-split>
-          <section class="compare-pane">
-            <header class="compare-pane-header">
-              <span class="compare-pane-title" data-left-title>{{ T "prevVersion" }} · {{ or $prev.version "" }}</span>
-              <span class="compare-pane-date" data-left-date>{{ $prev.date }}</span>
-            </header>
-            <div class="compare-pane-body" data-left-body></div>
-          </section>
-
-          <section class="compare-pane">
-            <header class="compare-pane-header">
-              <span class="compare-pane-title" data-right-title>{{ T "latestVersion" }} · {{ or $latest.version "" }}</span>
-              <span class="compare-pane-date" data-right-date>{{ $latest.date }}</span>
-            </header>
-            <div class="compare-pane-body" data-right-body></div>
-          </section>
-        </div>
-
-        <div class="compare-unified-card" data-compare-unified hidden></div>
-
-        <div class="compare-bottom-actions">
-          <button type="button" class="compare-back-btn" data-compare-close>{{ T "backToArticle" }}</button>
-          <button type="button" class="compare-btn-primary" data-compare-close>{{ T "viewFullArticle" }}</button>
         </div>
       </div>
-
-      <script type="application/json" data-history-json>
-        {{ . | jsonify | safeJS }}
-      </script>
+      <div class="compare-split-grid" data-compare-split>
+        <section class="compare-pane">
+          <header class="compare-pane-title" data-left-title></header>
+          <div class="compare-pane-body" data-left-body></div>
+        </section>
+        <section class="compare-pane">
+          <header class="compare-pane-title is-latest" data-right-title></header>
+          <div class="compare-pane-body" data-right-body></div>
+        </section>
+      </div>
+      <section class="compare-unified-card" data-compare-unified hidden>
+        <header class="compare-unified-header">
+          <span class="compare-pane-title" data-unified-title></span>
+          <span class="compare-unified-date" data-unified-date></span>
+        </header>
+        <div class="compare-pane-body" data-unified-body></div>
+      </section>
     </div>
-  {{- end -}}
+    <script type="application/json" data-history-json>{{ $revs | jsonify | safeJS }}</script>
+  </div>
 {{- end -}}

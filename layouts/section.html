@@ -1,38 +1,12 @@
 {{ define "main" }}
-  <section class="page-intro">
-    <h1>{{ .Title }}</h1>
-    {{ .Content }}
-  </section>
-
-  {{- $tagCounts := dict -}}
-  {{- range .Pages -}}
-    {{- range .Params.tags -}}
-      {{- $key := lower . -}}
-      {{- $cur := index $tagCounts $key | default (dict "name" . "count" 0) -}}
-      {{- $tagCounts = merge $tagCounts (dict $key (dict "name" $cur.name "count" (add $cur.count 1))) -}}
-    {{- end -}}
-  {{- end -}}
-
-  {{- if gt (len $tagCounts) 0 -}}
-    <div class="tag-filter-bar" role="group" aria-label="Filter by tag">
-      <button type="button" class="filter-pill is-active" data-tag-filter="all">
-        All <span class="filter-count">{{ len .Pages }}</span>
-      </button>
-      {{- range $k, $v := $tagCounts -}}
-        <button type="button" class="filter-pill" data-tag-filter="{{ $k }}">
-          #{{ $v.name }} <span class="filter-count">{{ $v.count }}</span>
-        </button>
-      {{- end -}}
-    </div>
-  {{- end -}}
+  {{- $tagCounts := partial "tag-counts.html" .Pages -}}
+  {{ partial "filter-bar.html" (dict "page" . "tagCounts" $tagCounts "totalCount" (len .Pages) "ariaLabel" "Filter posts by tag") }}
 
   <section class="post-list">
     {{- if eq (len .Pages) 0 -}}
       <p>{{ T "emptyPosts" }}</p>
     {{- else -}}
-      {{- range .Pages -}}
-        {{ partial "post-card.html" . }}
-      {{- end -}}
+      {{- range .Pages }}{{ partial "post-row.html" . }}{{ end -}}
     {{- end -}}
   </section>
 {{ end }}

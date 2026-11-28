@@ -1,0 +1,15 @@
+{{- $tagCounts := dict -}}
+{{- range . -}}
+  {{- $tags := slice -}}
+  {{- if reflect.IsMap . -}}
+    {{- $tags = .tags -}}
+  {{- else -}}
+    {{- $tags = .Params.tags -}}
+  {{- end -}}
+  {{- range $tags -}}
+    {{- $k := lower . -}}
+    {{- $cur := index $tagCounts $k | default (dict "name" . "count" 0) -}}
+    {{- $tagCounts = merge $tagCounts (dict $k (dict "name" $cur.name "count" (add $cur.count 1))) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $tagCounts -}}

@@ -1,0 +1,20 @@
+{{- $tags := slice -}}
+{{- range .Params.tags -}}
+  {{- $tags = $tags | append (lower .) -}}
+{{- end -}}
+<article class="post-row" data-tags="{{ delimit $tags "|" }}">
+  <time class="post-row-date" datetime="{{ .Date | time.Format "2006-01-02" }}">{{ .Date | time.Format "2006.01.02" }}</time>
+  <div class="post-row-content">
+    <h2 class="post-row-title"><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h2>
+    {{- with .Summary -}}
+      <p class="post-row-summary">{{ . | plainify | truncate 160 }}</p>
+    {{- end -}}
+    {{- with .Params.tags -}}
+      <div class="post-row-tags">
+        {{- range . -}}
+          <span class="tag-chip">#{{ . }}</span>
+        {{- end -}}
+      </div>
+    {{- end -}}
+  </div>
+</article>

@@ -1,72 +1,17 @@
 {{ define "main" }}
   <article class="article">
     <header class="article-header">
-      {{- with .Params.category -}}
-        <span class="category-badge">{{ . }}</span>
-      {{- else -}}
-        {{- with .Section -}}
-          <span class="category-badge">{{ . }}</span>
-        {{- end -}}
-      {{- end -}}
-
       <h1 class="article-title">{{ .Title }}</h1>
-
       <div class="article-meta-row">
         <div class="article-meta-info">
-          {{- $dateMachine := .Date | time.Format "2006-01-02T15:04:05-07:00" -}}
-          {{- $dateHuman := .Date | time.Format "2006.01.02" -}}
-          <time datetime="{{ $dateMachine }}">{{ $dateHuman }}</time>
-          {{- if gt .ReadingTime 0 -}}
-            <span>·</span>
-            <span>{{ T "readingTime" .ReadingTime }}</span>
-          {{- end -}}
-          {{- with .Params.author -}}
-            <span>·</span>
-            <span>by {{ . }}</span>
-          {{- end -}}
+          <time datetime="{{ .Date | time.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date | time.Format "2006.01.02" }}</time>
+          {{- with .Params.author }}<span>·</span><span>by {{ . }}</span>{{ end -}}
         </div>
-
-        {{- $revisions := partial "get-revisions.html" . -}}
-        {{- if or .IsTranslated $revisions -}}
+        {{- $revs := partial "revisions.html" . -}}
+        {{- if or .IsTranslated (gt (len $revs) 0) -}}
           <div class="article-actions">
             {{ partial "lang-toggle.html" . }}
-            {{- with $revisions -}}
-              {{- $count := len . -}}
-              <div class="history-dropdown-wrap">
-                <button type="button" class="history-trigger" data-history-trigger aria-expanded="false">
-                  {{ T "revisionTrigger" $count }} ▾
-                </button>
-                <div class="history-popover" data-history-popover hidden role="region" aria-label="{{ T "revisionHistory" }}">
-                  <div class="history-popover-header">
-                    <span class="history-popover-title">{{ T "revisionHistory" }}</span>
-                    <span class="history-popover-meta">{{ T "revisionSummary" $count }}</span>
-                  </div>
-                  <ul class="history-popover-list">
-                    {{- range $idx, $item := . -}}
-                      <li>
-                        {{- if and hugo.IsServer (ge $count 2) -}}
-                          <button type="button" class="history-popover-item{{ if eq $idx 0 }} is-latest{{ end }}" data-compare-index="{{ $idx }}">
-                            <span class="history-popover-top">
-                              <span class="history-version">{{ or $item.version (printf "r%d" (sub $count $idx)) }}</span>
-                              <span class="history-date">{{ $item.date }}</span>
-                            </span>
-                            <span class="history-popover-desc">{{ $item.summary }}</span>
-                          </button>
-                        {{- else -}}
-                          <div class="history-popover-item is-readonly{{ if eq $idx 0 }} is-latest{{ end }}">
-                            <span class="history-popover-top">
-                              <span class="history-version">{{ or $item.version (printf "r%d" (sub $count $idx)) }}</span>
-                              <span class="history-date">{{ $item.date }}</span>
-                            </span>
-                            <span class="history-popover-desc">{{ $item.summary }}</span>
-                          </div>
-                        {{- end -}}
-                      </li>
-                    {{- end -}}
-                  </ul>
-                </div>
-              </div>
-            {{- end -}}
+            {{ partial "history-popover.html" $revs }}
           </div>
         {{- end -}}
       </div>
@@ -74,22 +19,19 @@
 
     {{- with .Params.cover -}}
       <figure class="article-figure">
-        <img src="{{ .image }}" alt="{{ or .alt $.Title }}">
-        {{- with .caption -}}
-          <figcaption>{{ . }}</figcaption>
-        {{- end -}}
+        <img src="{{ .image }}" alt="{{ or .alt $.Title }}" decoding="async">
+        {{- with .caption }}<figcaption>{{ . }}</figcaption>{{ end -}}
       </figure>
     {{- end -}}
 
-    <div class="article-content">
-      {{ .Content }}
-    </div>
+    <div class="article-content">{{ .Content }}</div>
 
-    {{ partial "history.html" . }}
-    {{ partial "terms.html" (dict "taxonomy" "tags" "page" .) }}
+    {{- with .GetTerms "tags" -}}
+      <div class="article-tags" aria-label="Tags">
+        {{- range . }}<a class="tag-chip" href="{{ .RelPermalink }}">#{{ .LinkTitle }}</a>{{ end -}}
+      </div>
+    {{- end -}}
   </article>
 
-  {{- if hugo.IsServer -}}
-    {{ partial "history-compare.html" . }}
-  {{- end -}}
+  {{- if not site.Params.disableRevisionCompare }}{{ partial "history-compare.html" . }}{{ end -}}
 {{ end }}

@@ -1,0 +1,20 @@
+{{- $page := .page -}}
+{{- $tags := .tagCounts -}}
+{{- $total := .totalCount -}}
+{{- if or (gt (len $tags) 0) $page.IsTranslated -}}
+  <div class="top-bar">
+    <div class="tag-filter-bar" role="group" aria-label="{{ or .ariaLabel "Filter by tag" }}">
+      {{- if gt (len $tags) 0 -}}
+        <button type="button" class="filter-pill is-active" data-tag-filter="all" aria-pressed="true">
+          All <span class="filter-count">{{ $total }}</span>
+        </button>
+        {{- range $k, $v := $tags -}}
+          <button type="button" class="filter-pill" data-tag-filter="{{ $k }}" aria-pressed="false">
+            #{{ $v.name }} <span class="filter-count">{{ $v.count }}</span>
+          </button>
+        {{- end -}}
+      {{- end -}}
+    </div>
+    {{ partial "lang-toggle.html" $page }}
+  </div>
+{{- end -}}

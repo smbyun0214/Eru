@@ -4,14 +4,10 @@
   {{ partial "head.html" . }}
 </head>
 <body>
-  <header class="site-header">
-    {{ partial "header.html" . }}
-  </header>
-  <main class="site-main {{ block "main_class" . }}{{ end }}">
+  <header class="site-header">{{ partial "header.html" . }}</header>
+  <main class="site-main">
     {{ block "main" . }}{{ end }}
   </main>
-  <footer class="site-footer">
-    {{ partial "footer.html" . }}
-  </footer>
+  <footer class="site-footer">{{ partial "footer.html" . }}</footer>
 </body>
 </html>

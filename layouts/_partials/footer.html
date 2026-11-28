@@ -1,11 +1,11 @@
 <div class="footer-inner">
   <p>© {{ now.Year }} {{ site.Title }}. All rights reserved.</p>
   <div class="footer-links">
-    {{- with site.Params.github -}}
+    {{- with site.Params.github }}
       <a href="{{ . }}" target="_blank" rel="noopener noreferrer">GitHub</a>
-    {{- end -}}
-    {{- with site.Params.email -}}
-      <a href="mailto:{{ . }}">Email</a>
-    {{- end -}}
+    {{- end }}
+    {{- with site.Home.OutputFormats.Get "RSS" }}
+      <a href="{{ .RelPermalink }}">RSS</a>
+    {{- end }}
   </div>
 </div>

@@ -1,16 +1,6 @@
 {{ define "main" }}
-  <section class="page-intro">
-    <h1>#{{ .Title }}</h1>
-    {{ .Content }}
-  </section>
-
+  <section class="page-intro"><h1>#{{ .Title }}</h1></section>
   <section class="post-list">
-    {{- if eq (len .Pages) 0 -}}
-      <p>{{ T "emptyPosts" }}</p>
-    {{- else -}}
-      {{- range .Pages -}}
-        {{ partial "post-card.html" . }}
-      {{- end -}}
-    {{- end -}}
+    {{- if eq (len .Pages) 0 }}<p>{{ T "emptyPosts" }}</p>{{ else }}{{- range .Pages }}{{ partial "post-row.html" . }}{{ end }}{{ end -}}
   </section>
 {{ end }}

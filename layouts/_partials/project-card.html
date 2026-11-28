@@ -1,0 +1,32 @@
+{{- $status := or .status "Active" -}}
+{{- $archived := eq (lower $status) "archived" -}}
+{{- $tags := slice -}}
+{{- range .tags -}}
+  {{- $tags = $tags | append (lower .) -}}
+{{- end -}}
+<article class="project-card" data-tags="{{ delimit $tags "|" }}">
+  <div class="project-card-top">
+    <span class="project-status{{ if $archived }} project-status--archived{{ end }}">
+      <span class="project-status-dot" aria-hidden="true"></span>
+      {{ $status }}
+    </span>
+    {{- if or .github .live .demo .caseStudy -}}
+      <span class="project-meta-sep" aria-hidden="true">·</span>
+      <div class="project-links">
+        {{- with .github }}<a href="{{ . }}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>{{ end }}
+        {{- with .live }}<a href="{{ . }}" target="_blank" rel="noopener noreferrer">Live ↗</a>{{ end }}
+        {{- with .demo }}<a href="{{ . }}" target="_blank" rel="noopener noreferrer">Demo ↗</a>{{ end }}
+        {{- with .caseStudy }}<a href="{{ . }}">Case Study →</a>{{ end }}
+      </div>
+    {{- end -}}
+  </div>
+  <h2 class="project-card-title">
+    {{- with .caseStudy }}<a href="{{ . }}">{{ $.title }}</a>{{ else }}{{ .title }}{{ end -}}
+  </h2>
+  {{- with .description }}<p class="project-card-desc">{{ . }}</p>{{ end -}}
+  {{- with .tags -}}
+    <div class="project-tags">
+      {{- range . }}<span class="tag-chip">#{{ . }}</span>{{ end -}}
+    </div>
+  {{- end -}}
+</article>

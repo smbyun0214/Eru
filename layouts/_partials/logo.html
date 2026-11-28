@@ -1,8 +1,6 @@
 {{- $size := or .size 22 -}}
-{{- $variant := or .variant "base" -}}
 <svg class="brand-logo" width="{{ $size }}" height="{{ $size }}" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-  {{- if eq $variant "flower" }}
-  <g transform="rotate(22.5 50 50) translate(50 50) scale(0.86) translate(-50 -50)" fill="#E5CAD3" fill-opacity="0.45" stroke="#1761C2" stroke-opacity="0.55" stroke-width="2.2" stroke-linejoin="miter" stroke-miterlimit="10">
+  <g transform="rotate(22.5 50 50) translate(50 50) scale(0.86) translate(-50 -50)" fill="var(--color-dusk-soft, #F2B8A6)" fill-opacity="0.55" stroke="var(--color-dusk, #D47A6A)" stroke-opacity="0.5" stroke-width="2.2" stroke-linejoin="miter" stroke-miterlimit="10">
     <path d="M50 44 L45.5 25 L50 5 L54.5 25 Z"/>
     <path d="M50 44 L45.5 25 L50 5 L54.5 25 Z" transform="rotate(45 50 50)"/>
     <path d="M50 44 L45.5 25 L50 5 L54.5 25 Z" transform="rotate(90 50 50)"/>
@@ -12,8 +10,7 @@
     <path d="M50 44 L45.5 25 L50 5 L54.5 25 Z" transform="rotate(270 50 50)"/>
     <path d="M50 44 L45.5 25 L50 5 L54.5 25 Z" transform="rotate(315 50 50)"/>
   </g>
-  {{- end }}
-  <g stroke="currentColor" stroke-width="2.8" stroke-linejoin="miter" stroke-miterlimit="10">
+  <g fill="var(--color-bg, #ECEFF8)" stroke="currentColor" stroke-width="2.8" stroke-linejoin="miter" stroke-miterlimit="10">
     <path d="M50 44 L45.5 25 L50 5 L54.5 25 Z"/>
     <path d="M50 44 L45.5 25 L50 5 L54.5 25 Z" transform="rotate(45 50 50)"/>
     <path d="M50 44 L45.5 25 L50 5 L54.5 25 Z" transform="rotate(90 50 50)"/>

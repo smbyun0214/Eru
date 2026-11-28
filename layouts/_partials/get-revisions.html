@@ -1,0 +1,12 @@
+{{- $revisions := slice -}}
+{{- with .File -}}
+  {{- with index hugo.Data.revisions .Path -}}
+    {{- $revisions = . -}}
+  {{- end -}}
+{{- end -}}
+{{- if eq (len $revisions) 0 -}}
+  {{- with .Params.history -}}
+    {{- $revisions = . -}}
+  {{- end -}}
+{{- end -}}
+{{- return $revisions -}}

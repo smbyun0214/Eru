@@ -1,0 +1,40 @@
+{{- $revisions := partial "get-revisions.html" . -}}
+
+{{- with $revisions -}}
+  {{- $count := len . -}}
+  <section id="revision-history" class="history-card" aria-label="{{ T "revisionHistory" }}">
+    <div class="history-card-header">
+      <h2 class="history-card-title">{{ T "revisionHistory" }}</h2>
+      <span class="history-card-meta">{{ T "revisionSummary" $count }}</span>
+    </div>
+    <ol class="history-timeline">
+      {{- range $idx, $item := . -}}
+        <li class="history-item{{ if eq $idx 0 }} is-latest{{ end }}">
+          <div class="history-rail" aria-hidden="true">
+            <span class="history-dot"></span>
+            <span class="history-line"></span>
+          </div>
+          {{- if and hugo.IsServer (ge $count 2) -}}
+            <button type="button" class="history-item-btn" data-compare-index="{{ $idx }}">
+              <span class="history-row-content">
+                <span class="history-date">{{ $item.date }}</span>
+                {{- with $item.version -}}
+                  <span class="history-version">{{ . }}</span>
+                {{- end -}}
+                <span class="history-desc">{{ $item.summary }}</span>
+              </span>
+            </button>
+          {{- else -}}
+            <div class="history-row-content">
+              <span class="history-date">{{ $item.date }}</span>
+              {{- with $item.version -}}
+                <span class="history-version">{{ . }}</span>
+              {{- end -}}
+              <span class="history-desc">{{ $item.summary }}</span>
+            </div>
+          {{- end -}}
+        </li>
+      {{- end -}}
+    </ol>
+  </section>
+{{- end -}}

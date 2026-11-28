@@ -6,18 +6,19 @@
 
 ## 주요 기능
 
-- **미니멀 메인 화면**: 8엽 꽃 트레이드마크 심볼 중심의 정중앙 랜딩 화면
+- **미니멀 메인 화면**: 8엽 꽃 트레이드마크 심볼(`logo-flower.svg` / `logo-mark.svg`) 중심의 정중앙 랜딩 화면
 - **섹션별 실시간 태그 필터**: 메뉴(`Thoughts`, `Study`, `Projects`, `CV & Certs`) 진입 시 해당 섹션의 태그로 즉시 필터링
+- **전용 섹션 레이아웃**: `Projects` 카드 그리드(`Active` / `Archived`, GitHub·Live 링크) 및 `CV & Certs` 타임라인·자격증·`PDF 저장` 지원
 - **조건부 `KO | EN` 즉시 전환**: 국문/영문 번역본이 모두 있는 글에서만 버튼이 노출되며, 새로고침 없이 본문만 즉시 전환
 - **작성자/독자 분리형 수정 이력 & 비교(Compare)**:
-  - **로컬(`hugo server`)**: 수정 이력 팝오버 또는 타임라인 항목을 클릭하면 Git 커밋 간 본문 차이를 좌우/통합 보기로 비교
+  - **로컬(`hugo server`)**: 상단 팝오버 또는 하단 타임라인 항목을 클릭하면 Git 커밋 간 본문 차이를 좌우/통합 보기로 비교
   - **배포(`hugo`)**: 일반 독자에게는 날짜·커밋 해시·요약이 담긴 읽기 전용 리비전 목록만 노출되고, 과거 본문과 비교 UI는 빌드에서 자동 제외
 
 ---
 
 ## 1. 테마 적용 방법
 
-콘텐츠 저장소(예: `Eru-test`)의 `hugo.toml`에 테마를 지정합니다.
+콘텐츠 저장소(예: `Eru-test`)의 `hugo.toml`에 테마를 지정합니다. 상단 메뉴는 최상위 `[menus]`에 한 번만 정의하면 `ko`와 `en` 모두에 공통 적용됩니다.
 
 ```toml
 baseURL = 'https://example.org/'
@@ -29,52 +30,33 @@ defaultContentLanguage = 'ko'
 defaultContentLanguageInSubdir = false
 enableGitInfo = true
 
+[menus]
+  [[menus.main]]
+    name = 'Thoughts'
+    pageRef = '/thoughts'
+    weight = 10
+  [[menus.main]]
+    name = 'Study'
+    pageRef = '/study'
+    weight = 20
+  [[menus.main]]
+    name = 'Projects'
+    pageRef = '/projects'
+    weight = 30
+  [[menus.main]]
+    name = 'CV & Certs'
+    pageRef = '/cv'
+    weight = 40
+
 [languages]
   [languages.ko]
     label = 'KO'
     locale = 'ko-KR'
-    title = 'Eru.log'
     weight = 1
-    [languages.ko.menus]
-      [[languages.ko.menus.main]]
-        name = 'Thoughts'
-        pageRef = '/thoughts'
-        weight = 10
-      [[languages.ko.menus.main]]
-        name = 'Study'
-        pageRef = '/study'
-        weight = 20
-      [[languages.ko.menus.main]]
-        name = 'Projects'
-        pageRef = '/projects'
-        weight = 30
-      [[languages.ko.menus.main]]
-        name = 'CV & Certs'
-        pageRef = '/cv'
-        weight = 40
-
   [languages.en]
     label = 'EN'
     locale = 'en-US'
-    title = 'Eru.log'
     weight = 2
-    [languages.en.menus]
-      [[languages.en.menus.main]]
-        name = 'Thoughts'
-        pageRef = '/thoughts'
-        weight = 10
-      [[languages.en.menus.main]]
-        name = 'Study'
-        pageRef = '/study'
-        weight = 20
-      [[languages.en.menus.main]]
-        name = 'Projects'
-        pageRef = '/projects'
-        weight = 30
-      [[languages.en.menus.main]]
-        name = 'CV & Certs'
-        pageRef = '/cv'
-        weight = 40
 ```
 
 ---
@@ -98,7 +80,7 @@ content/
     └── curriculum-vitae.md
 ```
 
-### Front Matter 예시
+### 일반 게시글 Front Matter 예시
 
 ```yaml
 ---
@@ -114,12 +96,14 @@ cover:
 ```
 
 - **다국어 글**: 같은 파일 이름에 `.en.md`를 추가하면 게시글 상단에 `KO | EN` 토글이 자동으로 나타납니다. 번역본이 없으면 버튼이 표시되지 않습니다.
+- **Projects 글**: `status` (`Active` / `Archived`), `github`, `live`, `demo` 필드를 추가하면 프로젝트 카드 상단에 상태 배지와 링크가 표시됩니다.
+- **CV & Certs (`content/cv/_index.md`)**: `experience`·`certifications` 배열을 넣으면 전용 타임라인·자격증 카드로 렌더링되며, 일반 마크다운 글(`.md`)을 넣어도 목록으로 표시됩니다.
 
 ---
 
 ## 3. Git 기반 수정 이력 & 로컬 비교 설정
 
-콘텐츠 저장소에서 `git commit`할 때마다 자동으로 `data/revisions.json`이 갱신되도록 `post-commit` 훅을 1회 연결합니다.
+테마 내장 스크립트(`scripts/sync_git_revisions.py`)를 콘텐츠 저장소의 `post-commit` 훅에 1회 연결해 두면, `git commit`할 때마다 자동으로 `data/revisions.json`이 갱신됩니다.
 
 ```bash
 # 콘텐츠 저장소 루트에서 실행
@@ -132,7 +116,7 @@ chmod +x .git/hooks/post-commit
 
 *(이미 커밋된 글의 이력을 지금 바로 뽑으려면 콘텐츠 저장소에서 `python3 ../Eru/scripts/sync_git_revisions.py`를 한 번 실행하세요.)*
 
-### 동작 차이
+### 환경별 동작 차이
 
 | 환경 | 명령 | 동작 |
 | :--- | :--- | :--- |

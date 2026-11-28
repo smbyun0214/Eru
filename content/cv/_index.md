@@ -1,5 +1,11 @@
 ---
-title: "CV & Certs"
+title: "Eru — Curriculum Vitae"
+subtitle: "Software Engineer · 기록과 구조를 설계하는 개발자"
+pdf: "/files/eru-cv-ko.pdf"
+cascade:
+  - target:
+      kind: page
+    build:
+      render: never
+      list: local
 ---
-
-경력 사항과 보유 자격증 기록입니다.

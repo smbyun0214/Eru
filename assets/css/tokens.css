@@ -1,0 +1,32 @@
+/* Design System — Theme: Starry Sea (Wallpaper 3) */
+:root {
+  --color-bg: #ECEFF8;
+  --color-surface: #E0E5F2;
+  --color-card: #FFFFFF;
+  --color-border: #CBD3E6;
+
+  --color-ink: #161D36;
+  --color-body: #3B4361;
+  --color-muted: #5F6889;
+
+  --color-accent: #3747B8;
+  --color-dusk: #D47A6A;
+  --color-dusk-soft: #F2B8A6;
+
+  --color-add: #27794D;
+  --color-add-bg: rgba(56, 161, 105, 0.09);
+  --color-add-border: rgba(56, 161, 105, 0.28);
+
+  --color-del: #C53030;
+  --color-del-bg: rgba(229, 62, 62, 0.08);
+  --color-del-border: rgba(229, 62, 62, 0.28);
+
+  --shadow-popover: 0 12px 28px rgba(22, 29, 54, 0.14);
+
+  --font-serif: "Gowun Batang", Georgia, serif;
+  --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  --w-header: 1073px;
+  --w-content: 720px;
+  --w-compare: 960px;
+}

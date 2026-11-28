@@ -1,7 +1,12 @@
 {{ define "main" }}
-  <h1>{{ .Title }}</h1>
-  {{ .Content }}
-  {{ range .Pages }}
-    <h2><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h2>
-  {{ end }}
+  <section class="page-intro">
+    <h1>{{ .Title }}</h1>
+    {{ .Content }}
+  </section>
+
+  <div class="article-tags" style="margin-top: 0; padding-top: 0; border-top: none;">
+    {{- range .Pages -}}
+      <a class="tag-pill" href="{{ .RelPermalink }}">#{{ .LinkTitle }} ({{ len .Pages }})</a>
+    {{- end -}}
+  </div>
 {{ end }}

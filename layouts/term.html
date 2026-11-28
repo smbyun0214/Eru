@@ -1,7 +1,16 @@
 {{ define "main" }}
-  <h1>{{ .Title }}</h1>
-  {{ .Content }}
-  {{ range .Pages }}
-    <h2><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h2>
-  {{ end }}
+  <section class="page-intro">
+    <h1>#{{ .Title }}</h1>
+    {{ .Content }}
+  </section>
+
+  <section class="post-list">
+    {{- if eq (len .Pages) 0 -}}
+      <p>{{ T "emptyPosts" }}</p>
+    {{- else -}}
+      {{- range .Pages -}}
+        {{ partial "post-card.html" . }}
+      {{- end -}}
+    {{- end -}}
+  </section>
 {{ end }}

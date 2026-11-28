@@ -1,0 +1,96 @@
+{{ define "main_class" }}site-main--wide{{ end }}
+
+{{ define "main" }}
+  <div class="projects-page">
+    <header class="projects-header">
+      <h1>{{ .Title }}</h1>
+      {{- with .Description -}}
+        <p>{{ . }}</p>
+      {{- else -}}
+        {{- if .Content -}}
+          {{ .Content }}
+        {{- end -}}
+      {{- end -}}
+    </header>
+
+    <div class="projects-grid">
+      {{- if gt (len .Pages) 0 -}}
+        {{- range .Pages -}}
+          {{- $status := or .Params.status "Active" -}}
+          <article class="project-card">
+            <div class="project-card-top">
+              <span class="status-badge {{ if eq (lower $status) "archived" }}status-badge--archived{{ else }}status-badge--active{{ end }}">
+                {{ $status }}
+              </span>
+              <div class="project-links">
+                {{- with .Params.github -}}
+                  <a href="{{ . }}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                {{- end -}}
+                {{- with .Params.live -}}
+                  <a href="{{ . }}" target="_blank" rel="noopener noreferrer">Live ↗</a>
+                {{- end -}}
+                {{- with .Params.demo -}}
+                  <a href="{{ . }}" target="_blank" rel="noopener noreferrer">Demo ↗</a>
+                {{- end -}}
+                {{- if .Content -}}
+                  <a href="{{ .RelPermalink }}">Case Study →</a>
+                {{- end -}}
+              </div>
+            </div>
+            <h2 class="project-card-title">
+              {{- if .Content -}}
+                <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+              {{- else -}}
+                {{ .Title }}
+              {{- end -}}
+            </h2>
+            {{- with .Summary -}}
+              <p class="project-card-desc">{{ . | plainify | truncate 140 }}</p>
+            {{- end -}}
+            {{- with .Params.tags -}}
+              <div class="project-tags">
+                {{- range . -}}
+                  <span class="tag-pill">{{ . }}</span>
+                {{- end -}}
+              </div>
+            {{- end -}}
+          </article>
+        {{- end -}}
+      {{- else -}}
+        {{- range .Params.projects -}}
+          {{- $status := or .status "Active" -}}
+          <article class="project-card">
+            <div class="project-card-top">
+              <span class="status-badge {{ if eq (lower $status) "archived" }}status-badge--archived{{ else }}status-badge--active{{ end }}">
+                {{ $status }}
+              </span>
+              <div class="project-links">
+                {{- with .github -}}
+                  <a href="{{ . }}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                {{- end -}}
+                {{- with .live -}}
+                  <a href="{{ . }}" target="_blank" rel="noopener noreferrer">Live ↗</a>
+                {{- end -}}
+                {{- with .demo -}}
+                  <a href="{{ . }}" target="_blank" rel="noopener noreferrer">Demo ↗</a>
+                {{- end -}}
+                {{- with .case_study -}}
+                  <a href="{{ . }}">Case Study →</a>
+                {{- end -}}
+              </div>
+            </div>
+            <h2 class="project-card-title">{{ .title }}</h2>
+            <p class="project-card-desc">{{ .description }}</p>
+            {{- with .tags -}}
+              <div class="project-tags">
+                {{- range . -}}
+                  <span class="tag-pill">{{ . }}</span>
+                {{- end -}}
+              </div>
+            {{- end -}}
+          </article>
+        {{- end -}}
+      {{- end -}}
+    </div>
+  </div>
+{{ end }}

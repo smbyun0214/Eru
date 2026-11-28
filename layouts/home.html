@@ -1,9 +1,12 @@
 {{ define "main" }}
-  {{ .Content }}
-  {{ range site.RegularPages }}
-    <section>
-      <h2><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a></h2>
-      {{ .Summary }}
-    </section>
-  {{ end }}
+  <section class="home-center">
+    <div class="home-emblem">
+      {{ partial "logo.html" (dict "variant" "flower" "size" 200) }}
+    </div>
+    {{- if .Content -}}
+      <div class="home-caption">
+        {{ .Content }}
+      </div>
+    {{- end -}}
+  </section>
 {{ end }}

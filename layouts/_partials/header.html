@@ -1,2 +1,10 @@
-<h1>{{ site.Title }}</h1>
-{{ partial "menu.html" (dict "menuID" "main" "page" .) }}
+<div class="header-inner">
+  <a class="site-brand" href="{{ site.Home.RelPermalink }}">
+    {{ partial "logo.html" (dict "variant" "flower" "size" 22) }}
+    <span>{{ site.Title }}</span>
+  </a>
+
+  <div class="header-right">
+    {{ partial "menu.html" (dict "menuID" "main" "page" .) }}
+  </div>
+</div>

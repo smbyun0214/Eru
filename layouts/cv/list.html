@@ -1,0 +1,68 @@
+{{ define "main" }}
+  <div class="cv-page">
+    <header class="cv-header">
+      <div class="cv-title-group">
+        <h1 class="cv-title">{{ .Title }}</h1>
+        {{- with .Params.subtitle -}}
+          <p class="cv-subtitle">{{ . }}</p>
+        {{- end -}}
+      </div>
+      <div class="cv-actions">
+        {{ partial "lang-toggle.html" . }}
+        <button type="button" class="pdf-btn" data-print-cv>{{ T "savePdf" }}</button>
+      </div>
+    </header>
+
+    {{- with .Params.experience -}}
+      <section class="cv-section">
+        <h2 class="cv-section-title">{{ T "experience" }}</h2>
+        <div class="experience-list">
+          {{- range . -}}
+            <div class="experience-row">
+              <div class="experience-period">{{ .period }}</div>
+              <div class="experience-body">
+                <h3 class="experience-role">{{ .role }}</h3>
+                <p class="experience-desc">{{ .description }}</p>
+              </div>
+            </div>
+          {{- end -}}
+        </div>
+      </section>
+    {{- end -}}
+
+    {{- with .Params.certifications -}}
+      <section class="cv-section">
+        <h2 class="cv-section-title">{{ T "certifications" }}</h2>
+        <div class="certs-list">
+          {{- range . -}}
+            <div class="cert-card">
+              <div class="cert-info">
+                <h3 class="cert-name">{{ .name }}</h3>
+                <p class="cert-issuer">{{ .issuer }}</p>
+              </div>
+              {{- with .url -}}
+                <a class="cert-link" href="{{ . }}" target="_blank" rel="noopener noreferrer">
+                  {{ or .link_label (T "credentialVerify") }}
+                </a>
+              {{- end -}}
+            </div>
+          {{- end -}}
+        </div>
+      </section>
+    {{- end -}}
+
+    {{- if .Content -}}
+      <div class="article-content">
+        {{ .Content }}
+      </div>
+    {{- end -}}
+
+    {{- if and (not .Params.experience) (not .Params.certifications) (gt (len .Pages) 0) -}}
+      <section class="post-list">
+        {{- range .Pages -}}
+          {{ partial "post-card.html" . }}
+        {{- end -}}
+      </section>
+    {{- end -}}
+  </div>
+{{ end }}

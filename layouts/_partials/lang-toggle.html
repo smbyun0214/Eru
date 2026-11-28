@@ -1,0 +1,29 @@
+{{- if .IsTranslated -}}
+  {{- $currentLang := site.Language.Lang -}}
+  {{- $translations := dict -}}
+  {{- range .Translations -}}
+    {{- $translations = merge $translations (dict .Language.Lang .RelPermalink) -}}
+  {{- end -}}
+  <div class="lang-toggle" role="group" aria-label="Article language switcher">
+    {{- range hugo.Sites -}}
+      {{- $lang := .Language.Lang -}}
+      {{- $targetURL := "" -}}
+      {{- if eq $lang $currentLang -}}
+        {{- $targetURL = $.RelPermalink -}}
+      {{- else -}}
+        {{- with index $translations $lang -}}
+          {{- $targetURL = . -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if $targetURL -}}
+        <a
+          class="lang-btn{{ if eq $lang $currentLang }} is-active{{ end }}"
+          href="{{ $targetURL }}"
+          hreflang="{{ $lang }}"
+          {{- if ne $lang $currentLang }} data-lang-switch="{{ $targetURL }}"{{ end -}}
+          {{- if eq $lang $currentLang }} aria-current="true"{{ end -}}
+        >{{ .Language.Label }}</a>
+      {{- end -}}
+    {{- end -}}
+  </div>
+{{- end -}}

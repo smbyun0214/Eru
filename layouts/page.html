@@ -19,7 +19,7 @@
 
     {{- with .Params.cover -}}
       <figure class="article-figure">
-        <img src="{{ .image }}" alt="{{ or .alt $.Title }}" decoding="async">
+        <img src="{{ .image }}" alt="{{ or .alt $.Title }}" fetchpriority="high" decoding="async">
         {{- with .caption }}<figcaption>{{ . }}</figcaption>{{ end -}}
       </figure>
     {{- end -}}

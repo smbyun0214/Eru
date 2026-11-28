@@ -1,0 +1,19 @@
+{{- $dest := .Destination -}}
+{{- $clean := strings.TrimPrefix "./" $dest -}}
+{{- $res := or (.Page.Resources.Get $dest) (.Page.Resources.Get $clean) -}}
+{{- $idx := .Page.Store.Get "imgCount" | default 0 -}}
+{{- .Page.Store.Set "imgCount" (add $idx 1) -}}
+{{- $isFirst := and (eq $idx 0) (not .Page.Params.cover) -}}
+{{- $src := cond (ne $res nil) $res.RelPermalink ($dest | safeURL) -}}
+<img
+  src="{{ $src }}"
+  alt="{{ .Text }}"
+  {{- with .Title }} title="{{ . }}"{{ end -}}
+  {{- if and $res (ne $res.MediaType.SubType "svg") -}}
+    {{- with $res.Width }} width="{{ . }}"{{ end -}}
+    {{- with $res.Height }} height="{{ . }}"{{ end -}}
+  {{- end -}}
+  {{- if $isFirst }} fetchpriority="high"{{ else }} loading="lazy"{{ end }}
+  decoding="async"
+>
+{{- /* chomp */ -}}

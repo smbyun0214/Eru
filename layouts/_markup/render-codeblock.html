@@ -1,0 +1,3 @@
+{{- $lang := .Type | default "plaintext" -}}
+{{- $opts := merge .Options (dict "noClasses" false) -}}
+{{- transform.Highlight .Inner $lang $opts -}}

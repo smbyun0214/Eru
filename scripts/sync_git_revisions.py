@@ -6,6 +6,8 @@ Supports all Hugo content layouts:
 - Nested subsections & leaf page bundles (`content/study/mcu/01-foo/index.md`)
 - YAML (`---`), TOML (`+++`), and JSON (`{...}`) front matter
 - Committed renames (`git log --follow`) and uncommitted working-tree moves
+- Automatic filtering of trivial commits (front-matter-only, whitespace,
+  newline/blank-line, or line-ending-only edits)
 
 Default mode writes `<site>/data/revisions.json`, which Eru reads automatically
 without cluttering Markdown front matter.
@@ -13,6 +15,7 @@ without cluttering Markdown front matter.
 Usage (run from your Hugo site root):
   python3 themes/Eru/scripts/sync_git_revisions.py
   python3 themes/Eru/scripts/sync_git_revisions.py --install-hook
+  python3 themes/Eru/scripts/sync_git_revisions.py --include-trivial
   python3 themes/Eru/scripts/sync_git_revisions.py --front-matter content/study/post.md
 """
 
@@ -107,10 +110,42 @@ def find_uncommitted_source(rel_to_repo: str, deleted_head_paths: list[str]) -> 
     return None
 
 
+ZERO_WIDTH_RE = re.compile(r"[\ufeff\u200b\u200c\u200d]")
+WHITESPACE_RE = re.compile(r"\s+")
+
+
+def normalize_body_for_compare(body: str) -> str:
+    """Normalize body text so newline, blank-line, CRLF, and whitespace-only edits match."""
+    cleaned = ZERO_WIDTH_RE.sub("", body)
+    return WHITESPACE_RE.sub(" ", cleaned).strip()
+
+
+def filter_trivial_revisions(revisions: list[dict]) -> list[dict]:
+    """Drop newer commits whose substantive body is unchanged from the previous kept commit.
+
+    Input and output are ordered newest-first.
+    """
+    if len(revisions) <= 1:
+        return revisions
+
+    kept_chronological: list[dict] = []
+    prev_sig: str | None = None
+    for rev in reversed(revisions):
+        sig = normalize_body_for_compare(rev.get("body", ""))
+        if prev_sig is not None and sig == prev_sig:
+            continue
+        kept_chronological.append(rev)
+        prev_sig = sig
+
+    kept_chronological.reverse()
+    return kept_chronological
+
+
 def extract_file_revisions(
     repo_root: pathlib.Path,
     rel_to_repo: str,
     max_commits: int | None = None,
+    include_trivial: bool = False,
 ) -> list[dict]:
     args = [
         "log",
@@ -118,10 +153,9 @@ def extract_file_revisions(
         "--name-only",
         "--format=__COMMIT__%x1f%H%x1f%h%x1f%ad%x1f%s",
         "--date=format:%Y.%m.%d",
+        "--",
+        rel_to_repo,
     ]
-    if max_commits and max_commits > 0:
-        args.extend(["-n", str(max_commits)])
-    args.extend(["--", rel_to_repo])
 
     log_out = run_git(repo_root, *args)
     revisions: list[dict] = []
@@ -156,6 +190,10 @@ def extract_file_revisions(
             commit_path = line.strip()
 
     flush()
+    if not include_trivial:
+        revisions = filter_trivial_revisions(revisions)
+    if max_commits and max_commits > 0:
+        revisions = revisions[:max_commits]
     return revisions
 
 
@@ -256,6 +294,11 @@ def parse_args() -> argparse.Namespace:
         help="Maximum number of commits to keep per file.",
     )
     parser.add_argument(
+        "--include-trivial",
+        action="store_true",
+        help="Keep trivial commits (front-matter-only, whitespace, or newline-only edits).",
+    )
+    parser.add_argument(
         "paths",
         nargs="*",
         help="Optional Markdown file paths (relative to site root) to sync.",
@@ -285,11 +328,11 @@ def main() -> int:
 
     def resolve_revisions(md_file: pathlib.Path) -> list[dict]:
         rel_to_repo = md_file.resolve().relative_to(repo_root).as_posix()
-        revs = extract_file_revisions(repo_root, rel_to_repo, args.max_commits)
+        revs = extract_file_revisions(repo_root, rel_to_repo, args.max_commits, args.include_trivial)
         if not revs and deleted_head_paths:
             prev_path = find_uncommitted_source(rel_to_repo, deleted_head_paths)
             if prev_path:
-                revs = extract_file_revisions(repo_root, prev_path, args.max_commits)
+                revs = extract_file_revisions(repo_root, prev_path, args.max_commits, args.include_trivial)
         return revs
 
     if args.front_matter:

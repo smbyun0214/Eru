@@ -1,6 +1,11 @@
 defaultContentLanguage = 'ko'
 defaultContentLanguageInSubdir = false
 enableGitInfo = true
+enableRobotsTXT = true
+ignoreFiles = ['\.DS_Store$', '\.py$']
+
+[params]
+  disableRevisionCompare = false
 
 [menus]
   [[menus.main]]
@@ -30,13 +35,32 @@ enableGitInfo = true
     locale = 'en-US'
     weight = 2
 
+[taxonomies]
+  tag = 'tags'
+
+[outputs]
+  home = ['HTML', 'RSS']
+  section = ['HTML', 'RSS']
+  page = ['HTML']
+
+[imaging]
+  quality = 82
+  resampleFilter = 'Lanczos'
+
+[minify]
+  minifyOutput = true
+
 [module]
   [module.hugoVersion]
     extended = false
     min = '0.146.0'
 
-[markup.goldmark.extensions.passthrough]
-  enable = true
-  [markup.goldmark.extensions.passthrough.delimiters]
-    block = [['\[', '\]'], ['$$', '$$']]
-    inline = [['\(', '\)'], ['$', '$']]
+[markup]
+  [markup.highlight]
+    noClasses = true
+    style = 'github-dark'
+  [markup.goldmark.extensions.passthrough]
+    enable = true
+    [markup.goldmark.extensions.passthrough.delimiters]
+      block = [['\[', '\]'], ['$$', '$$']]
+      inline = [['\(', '\)'], ['$', '$']]

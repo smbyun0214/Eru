@@ -3,22 +3,29 @@
 {{- with .Description -}}
   {{- $desc = . -}}
 {{- else -}}
-  {{- with .Params.subtitle -}}
+  {{- with .Params.summary -}}
     {{- $desc = . -}}
   {{- else -}}
-    {{- with .Summary -}}
-      {{- $desc = . | plainify | truncate 160 -}}
+    {{- with .Params.subtitle -}}
+      {{- $desc = . -}}
     {{- else -}}
-      {{- with site.Params.description -}}
-        {{- $desc = . -}}
+      {{- with .Summary -}}
+        {{- $desc = . | plainify | truncate 160 -}}
       {{- else -}}
-        {{- $desc = cond .IsHome site.Title (printf "%s — %s" .Title site.Title) -}}
+        {{- with site.Params.description -}}
+          {{- $desc = . -}}
+        {{- else -}}
+          {{- $desc = cond .IsHome site.Title (printf "%s — %s" .Title site.Title) -}}
+        {{- end -}}
       {{- end -}}
     {{- end -}}
   {{- end -}}
 {{- end -}}
+{{- $hasMath := and .IsPage (or (findRE `\$\$[^$]+\$\$` .RawContent) (findRE `\$[^\s$][^$\n]*\$` .RawContent) (in .RawContent `\(`) (in .RawContent `\[`)) -}}
+{{- if $hasMath }}{{ .Store.Set "hasMath" true }}{{ end -}}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ECEFF8">
 <title>{{ $title }}</title>
 <meta name="description" content="{{ $desc }}">
 <link rel="canonical" href="{{ .Permalink }}">
@@ -38,6 +45,9 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+{{- if $hasMath }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css" crossorigin="anonymous">
+{{- end }}
 {{- with resources.Get "css/main.css" | css.Build (dict "minify" (not hugo.IsDevelopment) "sourceMap" (cond hugo.IsDevelopment "linked" "none")) }}
   {{- if hugo.IsDevelopment }}
     <link rel="stylesheet" href="{{ .RelPermalink }}">

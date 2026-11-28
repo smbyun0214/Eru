@@ -4,14 +4,21 @@
 {{- $idx := .Page.Store.Get "imgCount" | default 0 -}}
 {{- .Page.Store.Set "imgCount" (add $idx 1) -}}
 {{- $isFirst := and (eq $idx 0) (not .Page.Params.cover) -}}
-{{- $src := cond (ne $res nil) $res.RelPermalink ($dest | safeURL) -}}
+{{- $img := $res -}}
+{{- if and $res (in (slice "png" "jpeg" "jpg" "webp") $res.MediaType.SubType) -}}
+  {{- if gt $res.Width 1440 -}}
+    {{- $spec := cond hugo.IsExtended "1440x webp q82" "1440x q82" -}}
+    {{- $img = $res.Resize $spec -}}
+  {{- end -}}
+{{- end -}}
+{{- $src := cond (ne $img nil) $img.RelPermalink ($dest | safeURL) -}}
 <img
   src="{{ $src }}"
   alt="{{ .Text }}"
   {{- with .Title }} title="{{ . }}"{{ end -}}
-  {{- if and $res (ne $res.MediaType.SubType "svg") -}}
-    {{- with $res.Width }} width="{{ . }}"{{ end -}}
-    {{- with $res.Height }} height="{{ . }}"{{ end -}}
+  {{- if and $img (ne $img.MediaType.SubType "svg") -}}
+    {{- with $img.Width }} width="{{ . }}"{{ end -}}
+    {{- with $img.Height }} height="{{ . }}"{{ end -}}
   {{- end -}}
   {{- if $isFirst }} fetchpriority="high"{{ else }} loading="lazy"{{ end }}
   decoding="async"

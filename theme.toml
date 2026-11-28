@@ -1,0 +1,4 @@
+name = "Eru"
+license = "MIT"
+description = "Minimal editorial Hugo theme with bilingual article toggle and Git revision comparison"
+min_version = "0.146.0"

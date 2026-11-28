@@ -1,24 +1,45 @@
 baseURL = 'https://example.org/'
-locale = 'en-US'
-title = 'My New Hugo Project'
+title = 'Eru.log'
+defaultContentLanguage = 'ko'
+defaultContentLanguageInSubdir = false
+enableGitInfo = true
 
 [menus]
   [[menus.main]]
-    name = 'Home'
-    pageRef = '/'
+    name = 'Thoughts'
+    pageRef = '/thoughts'
     weight = 10
-
   [[menus.main]]
-    name = 'Posts'
-    pageRef = '/posts'
+    name = 'Study'
+    pageRef = '/study'
     weight = 20
-
   [[menus.main]]
-    name = 'Tags'
-    pageRef = '/tags'
+    name = 'Projects'
+    pageRef = '/projects'
     weight = 30
+  [[menus.main]]
+    name = 'CV & Certs'
+    pageRef = '/cv'
+    weight = 40
+
+[languages]
+  [languages.ko]
+    label = 'KO'
+    locale = 'ko-KR'
+    weight = 1
+  [languages.en]
+    label = 'EN'
+    locale = 'en-US'
+    weight = 2
 
 [module]
   [module.hugoVersion]
     extended = false
     min = '0.146.0'
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.extensions]
+      [markup.goldmark.extensions.passthrough]
+        [markup.goldmark.extensions.passthrough.delimiters]
+          block = [['\[', '\]'], ['$$', '$$']]

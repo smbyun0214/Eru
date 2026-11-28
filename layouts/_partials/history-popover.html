@@ -1,4 +1,4 @@
-{{- with . -}}
+{{- if ge (len .) 2 -}}
   {{- $count := len . -}}
   <div class="history-wrap">
     <button type="button" class="history-trigger" data-history-trigger aria-expanded="false">
@@ -13,7 +13,7 @@
         {{- range $idx, $item := . -}}
           {{- $ver := or $item.version (printf "r%d" (sub $count $idx)) -}}
           <li>
-            {{- if and (not site.Params.disableRevisionCompare) (ge $count 2) -}}
+            {{- if not site.Params.disableRevisionCompare -}}
               <button type="button" class="history-popover-item{{ if eq $idx 0 }} is-latest{{ end }}" data-compare-index="{{ $idx }}">
                 <span class="history-popover-top">{{ $ver }} · {{ $item.date }}</span>
                 <span class="history-popover-desc">{{ $item.summary }}</span>

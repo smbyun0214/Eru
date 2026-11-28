@@ -341,19 +341,73 @@
 }
 
 .article-content h2 {
-  margin: 24px 0;
+  position: relative;
+  margin: 40px 0 20px;
+  padding: 0 0 10px 14px;
+  border-bottom: 1px solid var(--color-border);
   font-size: 24px;
   font-weight: 700;
   line-height: 34px;
   color: var(--color-ink);
 }
 
+.article-content h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 3px;
+  height: 24px;
+  border-radius: 2px;
+  background-color: var(--color-accent);
+}
+
 .article-content h3 {
-  margin: 24px 0;
+  position: relative;
+  margin: 32px 0 14px;
+  padding-left: 12px;
   font-size: 20px;
   font-weight: 700;
   line-height: 29px;
   color: var(--color-ink);
+}
+
+.article-content h3::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background-color: var(--color-accent);
+  opacity: 0.45;
+}
+
+.article-content h4 {
+  position: relative;
+  margin: 24px 0 10px;
+  padding-left: 10px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  color: var(--color-body);
+}
+
+.article-content h4::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--color-muted);
+}
+
+.article-content > :first-child {
+  margin-top: 0;
 }
 
 .article-content blockquote {

@@ -8,7 +8,7 @@
           {{- with .Params.author }}<span>·</span><span>by {{ . }}</span>{{ end -}}
         </div>
         {{- $revs := partial "revisions.html" . -}}
-        {{- if or .IsTranslated (gt (len $revs) 0) -}}
+        {{- if or .IsTranslated (ge (len $revs) 2) -}}
           <div class="article-actions">
             {{ partial "lang-toggle.html" . }}
             {{ partial "history-popover.html" $revs }}

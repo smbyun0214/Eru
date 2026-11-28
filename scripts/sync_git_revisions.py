@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """Sync per-file Git commit history for the Eru Hugo theme.
 
+Supports all Hugo content layouts:
+- Flat posts (`content/study/post.md`, `post.en.md`)
+- Nested subsections & leaf page bundles (`content/study/mcu/01-foo/index.md`)
+- YAML (`---`), TOML (`+++`), and JSON (`{...}`) front matter
+- Committed renames (`git log --follow`) and uncommitted working-tree moves
+
 Default mode writes `<site>/data/revisions.json`, which Eru reads automatically
 without cluttering Markdown front matter.
 
@@ -24,9 +30,14 @@ import sys
 SITE_ROOT = pathlib.Path.cwd().resolve()
 HUGO_TOML = SITE_ROOT / "hugo.toml"
 OUT_FILE = SITE_ROOT / "data" / "revisions.json"
-FRONT_MATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n?", re.DOTALL)
+
+YAML_FM_RE = re.compile(r"^---\r?\n(.*?)\r?\n---(?:\r?\n|$)", re.DOTALL)
+TOML_FM_RE = re.compile(r"^\+\+\+\r?\n(.*?)\r?\n\+\+\+(?:\r?\n|$)", re.DOTALL)
 CONTENT_DIR_RE = re.compile(r'^contentDir\s*=\s*[\'"]([^\'"]+)[\'"]', re.MULTILINE)
-HISTORY_BLOCK_RE = re.compile(r"(?m)^history:\s*\n(?:[ \t]+.*\n?|\n)*")
+YAML_HISTORY_RE = re.compile(r"(?m)^history:\s*\n(?:[ \t]+.*\n?|\n)*")
+TOML_HISTORY_RE = re.compile(r"(?ms)^\[\[history\]\]\r?\n.*?(?=^\[|\Z)")
+
+CV_DATA_STEMS = {"skills", "experience", "education", "certification", "certifications"}
 
 
 def resolve_content_dir() -> pathlib.Path:
@@ -49,7 +60,51 @@ def run_git(repo_dir: pathlib.Path, *args: str) -> str:
 
 
 def strip_front_matter(text: str) -> str:
-    return FRONT_MATTER_RE.sub("", text, count=1).strip()
+    for pattern in (YAML_FM_RE, TOML_FM_RE):
+        if pattern.match(text):
+            return pattern.sub("", text, count=1).strip()
+    stripped = text.lstrip()
+    if stripped.startswith("{"):
+        try:
+            _, end = json.JSONDecoder().raw_decode(stripped)
+            return stripped[end:].strip()
+        except json.JSONDecodeError:
+            pass
+    return text.strip()
+
+
+def should_skip_markdown(md_file: pathlib.Path, content_dir: pathlib.Path) -> bool:
+    if md_file.name.startswith("_index"):
+        return True
+    rel_parts = md_file.resolve().relative_to(content_dir.resolve()).parts
+    if len(rel_parts) == 2 and rel_parts[0] == "cv":
+        base = md_file.name.split(".", 1)[0]
+        if base in CV_DATA_STEMS:
+            return True
+    return False
+
+
+def build_deleted_head_index(repo_root: pathlib.Path) -> list[str]:
+    """Return tracked Markdown paths in HEAD that no longer exist on disk (uncommitted moves)."""
+    tracked = run_git(repo_root, "ls-tree", "-r", "--name-only", "HEAD").splitlines()
+    return [p for p in tracked if p.endswith(".md") and not (repo_root / p).exists()]
+
+
+def find_uncommitted_source(rel_to_repo: str, deleted_head_paths: list[str]) -> str | None:
+    """Match a moved working-tree Markdown file to its deleted HEAD path by longest trailing suffix."""
+    parts = pathlib.PurePosixPath(rel_to_repo).parts
+    if not parts:
+        return None
+    # Leaf bundles (`.../slug/index.md`) require matching at least `slug/index.md`
+    min_depth = 2 if parts[-1].startswith("index.") and len(parts) >= 2 else 1
+    for depth in range(len(parts), min_depth - 1, -1):
+        suffix = "/".join(parts[-depth:])
+        matches = [
+            p for p in deleted_head_paths if p == suffix or p.endswith("/" + suffix)
+        ]
+        if len(matches) == 1:
+            return matches[0]
+    return None
 
 
 def extract_file_revisions(
@@ -118,18 +173,44 @@ def format_history_yaml(revisions: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def format_history_toml(revisions: list[dict]) -> str:
+    blocks = []
+    for rev in revisions:
+        summary = rev["summary"].replace("\\", "\\\\").replace('"', '\\"')
+        lines = [
+            "[[history]]",
+            f'version = "{rev["version"]}"',
+            f'date = "{rev["date"]}"',
+            f'summary = "{summary}"',
+        ]
+        if rev["body"]:
+            escaped_body = rev["body"].replace('"""', r'\"\"\"')
+            lines.append(f'body = """\n{escaped_body}\n"""')
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks) + "\n"
+
+
 def update_front_matter(md_file: pathlib.Path, revisions: list[dict]) -> bool:
     text = md_file.read_text(encoding="utf-8")
-    match = FRONT_MATTER_RE.match(text)
-    if not match:
-        return False
+    yaml_match = YAML_FM_RE.match(text)
+    if yaml_match:
+        fm_body = yaml_match.group(1)
+        rest = text[yaml_match.end() :]
+        cleaned = YAML_HISTORY_RE.sub("", fm_body).rstrip() + "\n"
+        new_fm = cleaned + format_history_yaml(revisions)
+        md_file.write_text(f"---\n{new_fm}---\n{rest}", encoding="utf-8")
+        return True
 
-    fm_body = match.group(1)
-    rest = text[match.end() :]
-    cleaned_fm = HISTORY_BLOCK_RE.sub("", fm_body).rstrip() + "\n"
-    new_fm = cleaned_fm + format_history_yaml(revisions)
-    md_file.write_text(f"---\n{new_fm}---\n{rest}", encoding="utf-8")
-    return True
+    toml_match = TOML_FM_RE.match(text)
+    if toml_match:
+        fm_body = toml_match.group(1)
+        rest = text[toml_match.end() :]
+        cleaned = TOML_HISTORY_RE.sub("", fm_body).rstrip() + "\n\n"
+        new_fm = cleaned + format_history_toml(revisions)
+        md_file.write_text(f"+++\n{new_fm}+++\n{rest}", encoding="utf-8")
+        return True
+
+    return False
 
 
 def install_post_commit_hook(repo_root: pathlib.Path) -> int:
@@ -138,7 +219,7 @@ def install_post_commit_hook(repo_root: pathlib.Path) -> int:
         print(f"Git hooks directory not found: {hook_path.parent}", file=sys.stderr)
         return 1
 
-    script_rel = os.path.relpath(pathlib.Path(__file__).resolve(), SITE_ROOT)
+    script_rel = os.path.relpath(os.path.abspath(__file__), SITE_ROOT)
     hook_line = f'python3 "{script_rel}" >/dev/null 2>&1 || true'
 
     if hook_path.exists():
@@ -190,7 +271,7 @@ def main() -> int:
         return 1
 
     git_root_str = run_git(content_dir, "rev-parse", "--show-toplevel").strip()
-    repo_root = pathlib.Path(git_root_str) if git_root_str else SITE_ROOT
+    repo_root = pathlib.Path(git_root_str).resolve() if git_root_str else SITE_ROOT
 
     if args.install_hook:
         return install_post_commit_hook(repo_root)
@@ -200,13 +281,23 @@ def main() -> int:
     else:
         md_files = sorted(content_dir.rglob("*.md"))
 
+    deleted_head_paths = build_deleted_head_index(repo_root)
+
+    def resolve_revisions(md_file: pathlib.Path) -> list[dict]:
+        rel_to_repo = md_file.resolve().relative_to(repo_root).as_posix()
+        revs = extract_file_revisions(repo_root, rel_to_repo, args.max_commits)
+        if not revs and deleted_head_paths:
+            prev_path = find_uncommitted_source(rel_to_repo, deleted_head_paths)
+            if prev_path:
+                revs = extract_file_revisions(repo_root, prev_path, args.max_commits)
+        return revs
+
     if args.front_matter:
         updated = 0
         for md_file in md_files:
-            if md_file.name.startswith("_index"):
+            if should_skip_markdown(md_file, content_dir):
                 continue
-            rel_to_repo = md_file.resolve().relative_to(repo_root.resolve()).as_posix()
-            revs = extract_file_revisions(repo_root, rel_to_repo, args.max_commits)
+            revs = resolve_revisions(md_file)
             if revs and update_front_matter(md_file, revs):
                 updated += 1
         print(f"Updated front matter history in {updated} file(s).")
@@ -214,11 +305,10 @@ def main() -> int:
 
     data: dict[str, list[dict]] = {}
     for md_file in md_files:
-        if md_file.name.startswith("_index"):
+        if should_skip_markdown(md_file, content_dir):
             continue
         rel_to_content = md_file.resolve().relative_to(content_dir.resolve()).as_posix()
-        rel_to_repo = md_file.resolve().relative_to(repo_root.resolve()).as_posix()
-        revs = extract_file_revisions(repo_root, rel_to_repo, args.max_commits)
+        revs = resolve_revisions(md_file)
         if revs:
             data[rel_to_content] = revs
 

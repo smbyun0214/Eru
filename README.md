@@ -46,7 +46,7 @@ git submodule add https://github.com/<your-id>/Eru.git themes/Eru
 
 ### 3. `hugo.toml` 작성
 
-기본 메뉴(`Thoughts`, `Study`, `Projects`, `CV & Certs`), `KO`/`EN` 언어 설정, `enableGitInfo`는 테마의 [hugo.toml](hugo.toml)에 이미 포함되어 있으므로 사이트에서는 아래 최소 설정만 작성하면 됩니다.
+기본 메뉴(`Thoughts`, `Study`, `Projects`, `CV & Certs`), `KO`/`EN` 언어 설정, `[taxonomies]`, `[outputs]`, `[imaging]`(WebP q82), `[minify]`, `[markup]`(코드 하이라이팅 `github-dark`), `enableGitInfo`, `ignoreFiles`는 테마의 [hugo.toml](hugo.toml)에 모두 포함되어 있으므로, 사이트에서는 아래 최소 설정만 작성하면 됩니다.
 
 ```toml
 baseURL = 'https://<your-id>.github.io/<repo>/'
@@ -58,15 +58,22 @@ defaultContentLanguage = 'ko'
   github = 'https://github.com/<your-id>'   # 푸터 GitHub 링크 (생략하면 숨김)
   # description = '사이트 기본 설명'          # <meta description> 기본값
   # disableRevisionCompare = true            # Diff 비교 모달 끄기 (읽기 전용 목록만)
+
+# 본문에서 LaTeX 수식($...$, $$...$$)을 쓰는 경우에만 추가 (Hugo 구조상 테마에서 미상속)
+[markup.goldmark.extensions.passthrough]
+  enable = true
+  [markup.goldmark.extensions.passthrough.delimiters]
+    block = [['\[', '\]'], ['$$', '$$']]
+    inline = [['\(', '\)'], ['$', '$']]
 ```
 
 ### 4. 콘텐츠 시작하기
 
-가장 빠른 방법은 테마에 포함된 샘플 [content/](content)를 복사한 뒤 수정하는 것입니다.
+가장 빠른 방법은 테마에 포함된 샘플 [exampleSite/](exampleSite)를 복사한 뒤 수정하는 것입니다.
 
 ```bash
-cp -R themes/Eru/content/. content/
-cp -R themes/Eru/static/. static/      # 샘플 이미지/PDF (필요 시)
+cp -R themes/Eru/exampleSite/content/. content/
+cp -R themes/Eru/exampleSite/static/. static/      # 샘플 이미지/PDF (필요 시)
 ```
 
 처음부터 만든다면 archetype을 사용합니다.
@@ -87,7 +94,7 @@ python3 themes/Eru/scripts/sync_git_revisions.py   # data/revisions.json 생성
 hugo server                                        # http://localhost:1313
 ```
 
-글 상단의 `수정 이력 N건 ▾` → 커밋 항목 클릭 → Diff 비교 모달이 열립니다. (커밋이 2회 이상인 글만 비교 가능)
+실질적인 본문 수정 이력이 **2건 이상**인 글에만 상단 `수정 이력 N건 ▾` 버튼이 표시되며, 커밋 항목을 클릭하면 Diff 비교 모달이 열립니다. (단일 이력 글은 비교 대상이 없으므로 버튼이 자동으로 숨겨집니다.)
 
 ### 6. 빌드
 
@@ -138,16 +145,10 @@ cover:                   # 선택: 상단 히어로 이미지 (720×320)
 ---
 ```
 
-- 본문의 `> **DESIGN TIP**` 형태 인용문은 파란 세로 바가 있는 콜아웃으로 렌더링됩니다.
-- ` ```mermaid ` 코드 블록은 Mermaid v12로, `$...$` / `$$...$$` 수식은 KaTeX로 해당 페이지에서만 조건부 렌더링됩니다.
-  - 수식 내 밑줄(`_`)이 기울임(`<em>`)으로 변환되지 않도록, 수식을 쓰는 사이트의 `hugo.toml`에 아래 5줄을 추가하세요:
-    ```toml
-    [markup.goldmark.extensions.passthrough]
-      enable = true
-      [markup.goldmark.extensions.passthrough.delimiters]
-        block = [['\[', '\]'], ['$$', '$$']]
-        inline = [['\(', '\)'], ['$', '$']]
-    ```
+- 평면 글(`content/study/post.md`)뿐 아니라 중첩 하위 섹션 및 **Leaf Page Bundle**(`content/study/mcu/01-topic/index.md` + 번들 이미지)도 동일하게 지원합니다.
+- 본문의 `H2` / `H3` / `H4` 제목은 좌측 액센트 바·구분선으로 시각적 위계가 강조되며, `> **DESIGN TIP**` 형태 인용문은 콜아웃 박스로 렌더링됩니다.
+- **이미지 자동 최적화**: 페이지 번들의 래스터 이미지(`png`/`jpg`/`webp`) 중 폭 `1440px` 초과 이미지는 빌드 시 자동으로 `1440px` WebP(q82)로 리사이즈되며, 첫 이미지는 `fetchpriority="high"`, 나머지는 `loading="lazy"`와 `width`/`height`가 자동 부여됩니다. (`svg`, 애니메이션 `gif`는 원본 유지)
+- ` ```mermaid ` 코드 블록은 Mermaid v12로, `$...$` / `$$...$$` 수식은 KaTeX(`<head>` 조건부 CSS + deferred JS)로 해당 페이지에서만 조건부 렌더링됩니다.
 - `.en.md` 번역본이 있는 글에만 `KO | EN` 토글이 나타나고, 새로고침 없이 본문·헤더·푸터가 함께 전환됩니다.
 
 ### 프로젝트 (`content/projects/<name>.md`)
@@ -192,22 +193,28 @@ cascade:
 
 Front Matter에 `history:`를 직접 쓰지 않아도, 스크립트가 Git 커밋 이력과 커밋 시점의 본문 스냅샷을 추출합니다.
 
+- **모든 콘텐츠 구조 지원**: 평면 글(`content/study/*.md`), 중첩 하위 섹션, Leaf Page Bundle(`.../index.md`), YAML(`---`)·TOML(`+++`)·JSON(`{...}`) Front Matter, 커밋된 이동(`--follow`) 및 미커밋 작업 트리 이동까지 모두 추적합니다. (`_index*.md`, `content/cv/*` 데이터 파일 자동 제외)
+- **사소한 변경 자동 무시**: 개행·빈 줄 변경, `CRLF`/`LF` 변환, 줄 끝 공백/들여쓰기, Front Matter만 수정된 커밋은 본문 변화가 없는 것으로 간주해 이력에서 자동으로 제외합니다.
+
 ```bash
 # 사이트 루트에서 실행 (현재 디렉터리를 사이트 루트로 간주)
 python3 themes/Eru/scripts/sync_git_revisions.py                 # data/revisions.json 생성 (권장)
 python3 themes/Eru/scripts/sync_git_revisions.py --max-commits 20
+python3 themes/Eru/scripts/sync_git_revisions.py --include-trivial
 python3 themes/Eru/scripts/sync_git_revisions.py --install-hook  # post-commit 훅 설치
 python3 themes/Eru/scripts/sync_git_revisions.py --front-matter content/study/my-post.md
 ```
 
 | 옵션 | 설명 |
 | --- | --- |
-| *(없음)* | 모든 글의 이력을 `data/revisions.json`에 기록 (`_index*.md` 제외, 파일명 변경도 `--follow`로 추적) |
-| `--max-commits N` | 글당 최근 N개 커밋만 유지 |
-| `--install-hook` | `.git/hooks/post-commit`에 자동 실행 추가 (이미 있으면 중복 추가 안 함) |
-| `--front-matter [파일…]` | `data/revisions.json` 대신 해당 글 Front Matter의 `history:`를 직접 갱신 |
+| *(없음)* | 실질적 본문 변경 커밋만 필터링해 `data/revisions.json`에 기록 |
+| `--include-trivial` | 공백·개행·Front Matter 변경 커밋까지 필터링 없이 모두 포함 |
+| `--max-commits N` | 필터링 후 글당 최근 N개 커밋만 유지 |
+| `--install-hook` | `.git/hooks/post-commit`에 자동 실행 추가 (심볼릭 링크 경로 유지, 중복 방지) |
+| `--front-matter [파일…]` | `data/revisions.json` 대신 해당 글 Front Matter(YAML/TOML)에 직접 갱신 |
 
 테마의 이력 조회 우선순위: **`data/revisions.json` → Front Matter `history:`**.
+수정 이력이 **2건 이상**인 글에만 버튼과 비교 모달이 표시됩니다.
 
 > `paths` 인자는 `--front-matter`와 함께 쓰세요. 단독으로 지정하면 `revisions.json`이 해당 파일만 담도록 덮어써집니다.
 
@@ -236,7 +243,7 @@ python3 "themes/Eru/scripts/sync_git_revisions.py" >/dev/null 2>&1 || true
 2. **사이트 루트에서 커밋하세요.** 스크립트는 현재 디렉터리를 사이트 루트로 사용합니다. Hugo 사이트가 Git 저장소의 하위 폴더라면 훅의 경로를 `cd <site> && python3 ...` 형태로 수정하세요.
 3. **`git commit --amend`, `rebase`, `cherry-pick`도 훅을 트리거**합니다. 실패해도 `|| true`로 커밋은 막지 않습니다.
 4. **훅을 끄려면** `.git/hooks/post-commit`에서 해당 줄을 지우세요. 훅은 저장소에 공유되지 않으므로 협업 시 각자 `--install-hook`을 실행하거나 CI에서 생성하세요.
-5. **글이 커밋되지 않았다면 이력이 비어 있습니다.** 신규 글은 한 번 커밋해야 `1 revision`으로 나타납니다.
+5. **신규 글이나 본문 수정이 1회 이하인 글**은 비교 대상이 없으므로 `수정 이력` 버튼이 표시되지 않습니다. 본문을 수정해 2번째 커밋이 생기면 자동으로 나타납니다.
 
 ---
 
@@ -347,6 +354,7 @@ i18n 문구(`i18n/ko.toml`, `i18n/en.toml`)에서 수정 이력 라벨과 빈 �
 
 ```text
 Eru/
+├── hugo.toml          테마 기본 설정 (메뉴, 언어, 이미지/미니파이, 코드 하이라이트 등)
 ├── archetypes/        default.md(글), projects.md(프로젝트)
 ├── assets/
 │   ├── css/           tokens → base → layout → pages (main.css가 import)
@@ -355,12 +363,12 @@ Eru/
 ├── layouts/
 │   ├── baseof.html, home.html, page.html, section.html, taxonomy.html, term.html
 │   ├── cv/list.html, projects/list.html
+│   ├── _markup/       render-image.html, render-codeblock-mermaid.html, render-passthrough.html
 │   └── _partials/     head, header, footer, lang-toggle, filter-bar, post-row,
 │                      project-card, tag-counts, revisions, history-popover, history-compare, logo
 ├── scripts/           sync_git_revisions.py
-├── static/            favicon.ico, 샘플 이미지/PDF
-├── content/           샘플 콘텐츠
-├── data/              샘플 revisions.json
+├── static/            favicon.ico
+├── exampleSite/       샘플 콘텐츠(content/), 정적 파일(static/), 샘플 revisions.json(data/)
 └── design-system.figcraft   디자인 원본
 ```
 
@@ -373,9 +381,9 @@ Eru/
 
 | 증상 | 원인 / 해결 |
 | --- | --- |
-| 모든 글이 `1 revision` | CI에서 `fetch-depth: 0`이 빠졌거나 글이 한 번만 커밋됨 |
-| 수정 이력이 아예 안 보임 | 글이 아직 커밋되지 않았거나 `revisions.json`을 생성하지 않음 → 스크립트 실행 |
-| 비교 모달이 안 열림 | 커밋이 2회 미만이거나 `disableRevisionCompare = true` |
+| 수정 이력 버튼이 안 보임 | 실질적 본문 커밋이 2회 미만이거나(개행·공백·메타 수정은 자동 제외), `revisions.json`을 생성하지 않았거나, CI에서 `fetch-depth: 0`이 빠짐 |
+| 비교 모달이 안 열림 | `disableRevisionCompare = true`로 설정되어 있음 |
+| 수식 내 밑줄(`_`)이 기울임으로 깨짐 | 사이트 `hugo.toml`에 `[markup.goldmark.extensions.passthrough]` 블록 추가 |
 | `KO \| EN` 토글이 없음 | 번역본(`.en.md`)이 없거나, 섹션 목록이면 `_index.en.md`가 없음 |
 | CV 하위 파일이 독립 페이지로 생성됨 | `cv/_index.md`에 `cascade`(위 참고) 누락 |
 | 메뉴 링크가 비어 있음 | `hugo.toml`의 `pageRef` 경로에 해당 `_index.md`가 없음 |

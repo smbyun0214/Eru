@@ -5,7 +5,7 @@ author: "Eru"
 summary: "긴 글을 읽을 때 눈이 쉽게 피로해지는 가장 큰 이유는 서체 자체보다 '행간'과 '명도 대비'에 있습니다."
 tags: ["Design", "Typography"]
 cover:
-  image: "/images/starry-sea-hero.png"
+  image: "/images/starry-sea-hero.webp"
   alt: "별빛이 반짝이는 밤바다와 수평선 노을"
   caption: "▲ 무드보드 밤바다에서 추출한 딥 미드나잇(#161D36)과 스태리 미스트(#ECEFF8) 톤 적용 예시"
 ---

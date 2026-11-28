@@ -5,7 +5,7 @@ author: "Eru"
 summary: "Eye fatigue during long-form reading usually comes from tight line-height and harsh contrast rather than the typeface itself."
 tags: ["Design", "Typography"]
 cover:
-  image: "/images/starry-sea-hero.png"
+  image: "/images/starry-sea-hero.webp"
   alt: "Starry twilight sea horizon"
   caption: "▲ Example of Deep Midnight (#161D36) and Starry Mist (#ECEFF8) extracted from the night-sea moodboard"
 ---
